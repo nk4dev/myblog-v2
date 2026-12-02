@@ -6,6 +6,7 @@ import Logo from "../components/Logo.astro";
 import Loader from "../components/Loader.astro";
 import ShareX from "../components/ShareX.astro";
 import Analytics from "../components/Analytics.astro";
+import CookieConsent from "../components/CookieConsent.astro";
 import WebMCP from "../components/WebMCP.astro";
 import T from "../components/T.astro";
 import { canonicalURL } from "../lib/share";
@@ -288,7 +289,10 @@ const ogImage = `https://og-img.nknighta.me/?text=${encodeURIComponent(title ?? 
     <main id="main" class="w-full flex-1 py-10 sm:py-14">
       <slot />
     </main>
-    <footer class="flex flex-wrap justify-between gap-2 border-t-4 border-[var(--brand)] pt-4 text-sm text-[var(--ink-soft)]">
+    <footer
+      style="margin-bottom: var(--cookie-banner-height, 0px);"
+      class="flex flex-wrap justify-between gap-2 border-t-4 border-[var(--brand)] pt-4 text-sm text-[var(--ink-soft)]"
+    >
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
         <span>Nknight AMAMIYA@nk4dev</span>
         {footerShare && (
@@ -302,14 +306,34 @@ const ogImage = `https://og-img.nknighta.me/?text=${encodeURIComponent(title ?? 
       </div>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
         <a
+          href="/about/"
+          class="hover:text-[var(--ink)] hover:underline underline-offset-4"
+        >
+          <T k="footer.about" />
+        </a>
+        <a
+          href="/contact/"
+          class="hover:text-[var(--ink)] hover:underline underline-offset-4"
+        >
+          <T k="footer.contact" />
+        </a>
+        <a
           href="/privacy/"
           class="hover:text-[var(--ink)] hover:underline underline-offset-4"
         >
           <T k="footer.privacy" />
         </a>
+        <button
+          type="button"
+          data-open-cookie-consent
+          class="cursor-pointer hover:text-[var(--ink)] hover:underline underline-offset-4"
+        >
+          <T k="footer.cookieSettings" />
+        </button>
         <span>All rights reserved.</span>
       </div>
     </footer>
+    <CookieConsent />
     <WebMCP />
     <script>
       // スマホのメニューの開閉。Esc で閉じてボタンにフォーカスを戻す

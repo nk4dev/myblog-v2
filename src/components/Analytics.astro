@@ -1,36 +1,157 @@
 ---
-import { GA_MEASUREMENT_ID, GA_SITE_NAME } from "../data/analytics";
+import {
+  ADSENSE_CLIENT_ID,
+  GA_MEASUREMENT_ID,
+  GA_SITE_NAME,
+} from "../data/analytics";
 
 /**
- * Google Analytics 4. Loaded only in production builds and only on indexable pages,
- * so local development and draft previews are not counted.
- * UTM parameters on shared links are picked up by GA4 from the page URL automatically.
+ * Consent Mode v2 initialization, Google Analytics 4, and Google AdSense loader.
+ * Consent Mode defaults run in <head> before any external script, even in dev,
+ * so window.dataLayer and window.gtag can be inspected locally.
+ * External GA4 and AdSense scripts are loaded only after explicit user consent
+ * ("granted") in production on indexable pages.
  */
 type Props = { enabled?: boolean };
 
 const { enabled = true } = Astro.props;
 const id = GA_MEASUREMENT_ID;
 const siteName = GA_SITE_NAME;
-const active = enabled && import.meta.env.PROD && id !== "";
+const adsenseClientId = ADSENSE_CLIENT_ID;
+const gaActive = enabled && import.meta.env.PROD && id !== "";
+const adsenseActive =
+  enabled && import.meta.env.PROD && adsenseClientId !== "";
 ---
 
-{
-  active && (
-    <>
-      <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${id}`} />
-      <script is:inline define:vars={{ id, siteName }}>
-        window.dataLayer = window.dataLayer || [];
-        window.gtag = function () {
-          // gtag.js expects the arguments object itself, not an array
-          window.dataLayer.push(arguments);
-        };
-        window.gtag("js", new Date());
-        // Parameters given to config are attached to every event, including page views and shares
-        window.gtag("config", id, { site_name: siteName });
+{/* Initialize Consent Mode v2 before any external analytics or ad scripts */}
+<script is:inline>
+  window.dataLayer = window.dataLayer || [];
+  window.gtag =
+    window.gtag ||
+    function () {
+      // gtag.js expects the arguments object itself, not an array
+      window.dataLayer.push(arguments);
+    };
+  window.gtag("consent", "default", {
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+    analytics_storage: "denied",
+    wait_for_update: 500,
+  });
+  try {
+    if (localStorage.getItem("cookie_consent_status") === "granted") {
+      window.gtag("consent", "update", {
+        ad_storage: "granted",
+        ad_user_data: "granted",
+        ad_personalization: "granted",
+        analytics_storage: "granted",
+      });
+    }
+  } catch {}
+</script>
 
-        // Report clicks on share controls as GA4's recommended "share" event
+{
+  (gaActive || adsenseActive) && (
+    <script
+      is:inline
+      define:vars={{ id, siteName, adsenseClientId, gaActive, adsenseActive }}
+    >
+      const getConsentStatus = () => {
+        try {
+          return localStorage.getItem("cookie_consent_status");
+        } catch {
+          return null;
+        }
+      };
+
+      // Expire first-party GA cookies when consent is denied or revoked
+      const clearGaCookies = () => {
+        const names = document.cookie
+          .split(";")
+          .map((c) => c.trim().split("=")[0])
+          .filter((name) => /^(_ga|_gid|_gat)/.test(name));
+        if (names.length === 0) return;
+
+        const host = location.hostname;
+        const parts = host.split(".");
+        const domains = [host];
+        if (parts.length >= 2) {
+          domains.push(`.${parts.slice(-2).join(".")}`);
+        }
+
+        for (const name of names) {
+          document.cookie = `${name}=; Max-Age=0; path=/`;
+          for (const domain of domains) {
+            document.cookie = `${name}=; Max-Age=0; path=/; domain=${domain}`;
+          }
+        }
+      };
+
+      const disableTracking = () => {
+        if (id) {
+          window[`ga-disable-${id}`] = true;
+        }
+        clearGaCookies();
+      };
+
+      const enableTracking = () => {
+        if (id) {
+          window[`ga-disable-${id}`] = false;
+        }
+
+        if (gaActive && !window.__gaLoaded) {
+          window.__gaLoaded = true;
+          const gaScript = document.createElement("script");
+          gaScript.async = true;
+          gaScript.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
+          document.head.appendChild(gaScript);
+
+          window.gtag("js", new Date());
+          // Parameters given to config are attached to every event, including page views and shares
+          window.gtag("config", id, { site_name: siteName });
+        }
+
+        if (adsenseActive && !window.__adsenseLoaded) {
+          window.__adsenseLoaded = true;
+          const adScript = document.createElement("script");
+          adScript.async = true;
+          adScript.crossOrigin = "anonymous";
+          adScript.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsenseClientId)}`;
+          document.head.appendChild(adScript);
+        }
+      };
+
+      if (getConsentStatus() === "granted") {
+        enableTracking();
+      } else {
+        disableTracking();
+      }
+
+      if (!window.__analyticsConsentBound) {
+        window.__analyticsConsentBound = true;
+
+        window.addEventListener("cookie-consent-change", (e) => {
+          const status = e.detail?.status;
+          if (status === "granted") {
+            enableTracking();
+          } else {
+            disableTracking();
+          }
+        });
+
+        // Report clicks on share controls as GA4's recommended "share" event only when consented
         document.addEventListener("click", (e) => {
-          const el = e.target instanceof Element && e.target.closest("[data-share-method]");
+          if (
+            !gaActive ||
+            !window.__gaLoaded ||
+            getConsentStatus() !== "granted"
+          ) {
+            return;
+          }
+          const el =
+            e.target instanceof Element &&
+            e.target.closest("[data-share-method]");
           if (!el) return;
           window.gtag("event", "share", {
             method: el.getAttribute("data-share-method"),
@@ -38,7 +159,7 @@ const active = enabled && import.meta.env.PROD && id !== "";
             item_id: location.pathname,
           });
         });
-      </script>
-    </>
+      }
+    </script>
   )
 }

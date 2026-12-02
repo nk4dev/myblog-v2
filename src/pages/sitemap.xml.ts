@@ -8,7 +8,9 @@ export const prerender = false;
 export const GET: APIRoute = async ({ site }) => {
   const { fixed, lists, posts, scraps, projects } = await getSitePages();
   const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-  const entries = [...fixed, ...lists, ...posts, ...scraps, ...projects]
+  // Exclude noindex AI-only pages from the search engine sitemap
+  const indexableFixed = fixed.filter((p) => p.path !== "/llmassets/");
+  const entries = [...indexableFixed, ...lists, ...posts, ...scraps, ...projects]
     .map(({ path, lastmod }) => {
       const loc = `<loc>${escape(new URL(path, site).href)}</loc>`;
       return `  <url>${loc}${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}</url>`;

@@ -1,0 +1,29 @@
+---
+import Layout from "../layouts/Layout.astro";
+
+const email = "nknighta@varius.technology";
+---
+
+<Layout
+  title="Contact"
+  description="Nknight AMAMIYA (nk4dev) へのお問い合わせ窓口。ご質問、ご依頼、記事内容の訂正のご連絡はメールで受け付けています。"
+>
+  <div data-t="ja" lang="ja" class="max-w-[72ch] space-y-4">
+    <h1 class="text-4xl font-extrabold lg:text-5xl">お問い合わせ</h1>
+    <p>
+      ご質問、お仕事のご相談、記事内容の誤りのご指摘は、下記のメールアドレスまでお送りください。通常、数日以内に返信します。
+    </p>
+    <p>
+      <a class="mark font-medium text-[var(--link)]" href={`mailto:${email}`}>{email}</a>
+    </p>
+  </div>
+  <div data-t="en" lang="en" class="max-w-[72ch] space-y-4">
+    <h1 class="text-4xl font-extrabold lg:text-5xl">Contact</h1>
+    <p>
+      For questions, work inquiries or corrections to a post, email the address below. I usually reply within a few days.
+    </p>
+    <p>
+      <a class="mark font-medium text-[var(--link)]" href={`mailto:${email}`}>{email}</a>
+    </p>
+  </div>
+</Layout>

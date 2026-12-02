@@ -1,0 +1,208 @@
+---
+import T from "./T.astro";
+import { i18nAttrs, ui } from "../i18n/ui";
+
+/**
+ * Cookie consent banner with Google Consent Mode v2 integration.
+ * Persists user choice in localStorage ("cookie_consent_status") and supports
+ * reopening via [data-open-cookie-consent], "open-cookie-consent" event, or
+ * window.openCookieConsent().
+ */
+---
+
+<div
+  id="cookie-consent-banner"
+  role="dialog"
+  aria-modal="false"
+  aria-label={ui.ja["cookie.label"]}
+  {...i18nAttrs("cookie.label", "aria-label")}
+  hidden
+  class="fixed right-4 bottom-4 left-4 z-50 rounded-md border-2 border-[var(--brand)] bg-[var(--paper)] p-4 text-sm text-[var(--ink)] shadow-xl sm:left-auto sm:max-w-sm sm:p-5"
+>
+  <div class="flex flex-col gap-3">
+    <p class="leading-relaxed text-[var(--ink-soft)]">
+      <T k="cookie.message" />
+      <a
+        href="/privacy/"
+        class="mark ml-1 font-medium text-[var(--link)]"
+      >
+        <T k="cookie.privacy" />
+      </a>
+    </p>
+    <div class="flex flex-wrap justify-end gap-2">
+      <button
+        type="button"
+        data-consent-action="denied"
+        aria-pressed="false"
+        class="cursor-pointer rounded border border-[var(--ink-soft)]/40 px-4 py-2 font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+      >
+        <T k="cookie.decline" />
+      </button>
+      <button
+        type="button"
+        data-consent-action="granted"
+        aria-pressed="false"
+        class="cursor-pointer rounded bg-[var(--brand)] px-4 py-2 font-medium text-white transition-opacity hover:opacity-90"
+      >
+        <T k="cookie.accept" />
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  type ConsentStatus = "granted" | "denied";
+
+  declare global {
+    interface Window {
+      gtag?: (...args: unknown[]) => void;
+      openCookieConsent?: () => void;
+      __cookieConsentBound?: boolean;
+    }
+  }
+
+  const STORAGE_KEY = "cookie_consent_status";
+
+  const getBanner = () =>
+    document.getElementById("cookie-consent-banner");
+
+  const getStoredConsent = (): ConsentStatus | null => {
+    try {
+      const value = localStorage.getItem(STORAGE_KEY);
+      return value === "granted" || value === "denied" ? value : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const updateBannerOffset = () => {
+    const banner = getBanner();
+    const rootStyle = document.documentElement.style;
+    if (banner && !banner.hidden) {
+      rootStyle.setProperty(
+        "--cookie-banner-height",
+        `${banner.offsetHeight + 16}px`,
+      );
+    } else {
+      rootStyle.removeProperty("--cookie-banner-height");
+    }
+  };
+
+  const syncButtonStates = () => {
+    const banner = getBanner();
+    if (!banner) return;
+    const current = getStoredConsent();
+    const activeClasses = [
+      "ring-2",
+      "ring-[var(--link)]",
+      "ring-offset-2",
+      "ring-offset-[var(--paper)]",
+    ];
+    banner
+      .querySelectorAll<HTMLButtonElement>("[data-consent-action]")
+      .forEach((btn) => {
+        const selected = current !== null && btn.dataset.consentAction === current;
+        btn.setAttribute("aria-pressed", String(selected));
+        btn.classList.toggle("ring-2", selected);
+        btn.classList.toggle("ring-[var(--link)]", selected);
+        btn.classList.toggle("ring-offset-2", selected);
+        btn.classList.toggle("ring-offset-[var(--paper)]", selected);
+      });
+  };
+
+  const showBanner = (focusFirst = false) => {
+    const banner = getBanner();
+    if (!banner) return;
+    syncButtonStates();
+    banner.hidden = false;
+    updateBannerOffset();
+    if (focusFirst) {
+      const acceptBtn = banner.querySelector<HTMLButtonElement>(
+        '[data-consent-action="granted"]',
+      );
+      acceptBtn?.focus();
+    }
+  };
+
+  const hideBanner = () => {
+    const banner = getBanner();
+    if (!banner) return;
+    banner.hidden = true;
+    updateBannerOffset();
+  };
+
+  const applyConsent = (status: ConsentStatus) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, status);
+    } catch {}
+
+    window.gtag?.("consent", "update", {
+      ad_storage: status,
+      ad_user_data: status,
+      ad_personalization: status,
+      analytics_storage: status,
+    });
+
+    window.dispatchEvent(
+      new CustomEvent("cookie-consent-change", { detail: { status } }),
+    );
+    syncButtonStates();
+    hideBanner();
+  };
+
+  const syncBanner = () => {
+    syncButtonStates();
+    if (getStoredConsent() === null) {
+      showBanner(false);
+    } else {
+      hideBanner();
+    }
+  };
+
+  if (!window.__cookieConsentBound) {
+    window.__cookieConsentBound = true;
+
+    document.addEventListener("click", (e) => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+
+      const actionBtn = target.closest<HTMLElement>("[data-consent-action]");
+      if (actionBtn) {
+        const action = actionBtn.dataset.consentAction;
+        if (action === "granted" || action === "denied") {
+          applyConsent(action);
+        }
+        return;
+      }
+
+      if (target.closest("[data-open-cookie-consent]")) {
+        showBanner(true);
+      }
+    });
+
+    const handleOpenEvent = () => showBanner(true);
+    window.addEventListener("open-cookie-consent", handleOpenEvent);
+    document.addEventListener("open-cookie-consent", handleOpenEvent);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      const banner = getBanner();
+      if (banner && !banner.hidden && getStoredConsent() !== null) {
+        hideBanner();
+      }
+    });
+
+    document.addEventListener("astro:page-load", syncBanner);
+    window.addEventListener("resize", updateBannerOffset);
+
+    // Keep footer offset accurate if the banner height changes (e.g. language switch)
+    const banner = getBanner();
+    if (banner && typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(updateBannerOffset).observe(banner);
+    }
+
+    window.openCookieConsent = () => showBanner(true);
+  }
+
+  syncBanner();
+</script>

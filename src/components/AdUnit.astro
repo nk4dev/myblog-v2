@@ -1,0 +1,107 @@
+---
+/**
+ * Google AdSense ad unit.
+ * Renders only in production builds when PUBLIC_ADSENSE_CLIENT_ID and slot are set,
+ * stays hidden until cookie consent is granted, and reserves minimum height
+ * to reduce Cumulative Layout Shift (CLS).
+ */
+type Props = {
+  /** AdSense ad unit slot ID */
+  slot: string;
+  /** Ad format (default: "auto") */
+  format?: "auto" | "fluid" | "rectangle" | "horizontal" | "vertical";
+  /** Enable full-width responsive behavior (default: true) */
+  responsive?: boolean;
+  /** Optional AdSense layout, e.g. "in-article" */
+  layout?: string;
+  /** Minimum height in pixels reserved to prevent CLS (default: 280) */
+  minHeight?: number;
+  /** Additional CSS classes for the outer container */
+  className?: string;
+};
+
+const {
+  slot,
+  format = "auto",
+  responsive = true,
+  layout,
+  minHeight = 280,
+  className = "",
+} = Astro.props;
+
+const clientId = import.meta.env.PUBLIC_ADSENSE_CLIENT_ID ?? "";
+const shouldRender =
+  import.meta.env.PROD && clientId !== "" && slot.trim() !== "";
+---
+
+{
+  shouldRender && (
+    <aside
+      data-ad-unit
+      hidden
+      aria-label="Advertisement"
+      class={`my-8 w-full overflow-hidden ${className}`.trim()}
+      style={`min-height: ${minHeight}px;`}
+    >
+      <ins
+        class="adsbygoogle"
+        style="display:block"
+        data-ad-client={clientId}
+        data-ad-slot={slot}
+        data-ad-format={format}
+        data-ad-layout={layout}
+        data-full-width-responsive={responsive ? "true" : "false"}
+        data-ad-initialized="false"
+      />
+    </aside>
+  )
+}
+
+<script>
+  declare global {
+    interface Window {
+      adsbygoogle?: unknown[];
+      __adUnitListenersBound?: boolean;
+    }
+  }
+
+  const hasConsent = () => {
+    try {
+      return localStorage.getItem("cookie_consent_status") === "granted";
+    } catch {
+      return false;
+    }
+  };
+
+  const syncAds = () => {
+    const containers = document.querySelectorAll<HTMLElement>("[data-ad-unit]");
+    const consented = hasConsent();
+
+    containers.forEach((container) => {
+      container.hidden = !consented;
+      if (!consented) return;
+
+      const ins = container.querySelector<HTMLElement>("ins.adsbygoogle");
+      if (
+        !ins ||
+        ins.dataset.adInitialized === "true" ||
+        ins.hasAttribute("data-adsbygoogle-status")
+      ) {
+        return;
+      }
+      ins.dataset.adInitialized = "true";
+      try {
+        (window.adsbygoogle = window.adsbygoogle || []).push({});
+      } catch {}
+    });
+  };
+
+  if (!window.__adUnitListenersBound) {
+    window.__adUnitListenersBound = true;
+    document.addEventListener("astro:page-load", syncAds);
+    document.addEventListener("astro:after-swap", syncAds);
+    window.addEventListener("cookie-consent-change", syncAds);
+  }
+
+  syncAds();
+</script>
