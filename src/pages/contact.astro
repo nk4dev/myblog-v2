@@ -1,29 +1,271 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import T from "../components/T.astro";
 
 const email = "nknighta@varius.technology";
+const inputClass =
+  "w-full rounded-md border border-[var(--ink-soft)]/50 bg-transparent px-3 py-2 text-[var(--ink)] focus:border-[var(--link)]";
+const labelClass = "block text-sm font-bold text-[var(--ink)]";
+const buttonClass =
+  "cursor-pointer rounded-md bg-[var(--brand)] px-5 py-2.5 font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40";
 ---
 
 <Layout
-  title="Contact"
-  description="Nknight AMAMIYA (nk4dev) へのお問い合わせ窓口。ご質問、ご依頼、記事内容の訂正のご連絡はメールで受け付けています。"
+  title="Contact Form"
+  description="Nknight AMAMIYA (nk4dev) へのお問い合わせフォーム。ご質問、ご依頼、記事内容の訂正のご連絡を受け付けています。"
 >
-  <div data-t="ja" lang="ja" class="max-w-[72ch] space-y-4">
-    <h1 class="text-4xl font-extrabold lg:text-5xl">お問い合わせ</h1>
-    <p>
-      ご質問、お仕事のご相談、記事内容の誤りのご指摘は、下記のメールアドレスまでお送りください。通常、数日以内に返信します。
-    </p>
-    <p>
-      <a class="mark font-medium text-[var(--link)]" href={`mailto:${email}`}>{email}</a>
-    </p>
-  </div>
-  <div data-t="en" lang="en" class="max-w-[72ch] space-y-4">
-    <h1 class="text-4xl font-extrabold lg:text-5xl">Contact</h1>
-    <p>
-      For questions, work inquiries or corrections to a post, email the address below. I usually reply within a few days.
-    </p>
-    <p>
-      <a class="mark font-medium text-[var(--link)]" href={`mailto:${email}`}>{email}</a>
-    </p>
+  <div class="max-w-[72ch] space-y-8">
+    <div data-t="ja" lang="ja" class="space-y-4">
+      <h1 class="text-4xl font-extrabold lg:text-5xl">お問い合わせフォーム</h1>
+      <p>
+        ご質問、お仕事のご相談、記事内容の誤りのご指摘は、下記のフォームまたは
+        <a class="mark font-medium text-[var(--link)]" href={`mailto:${email}`}>
+          {email}
+        </a>
+        までお送りください。通常、数日以内に返信します。
+      </p>
+    </div>
+    <div data-t="en" lang="en" class="space-y-4">
+      <h1 class="text-4xl font-extrabold lg:text-5xl">Contact Form</h1>
+      <p>
+        For questions, work inquiries or corrections to a post, use the form
+        below or email
+        <a class="mark font-medium text-[var(--link)]" href={`mailto:${email}`}>
+          {email}
+        </a>
+        . I usually reply within a few days.
+      </p>
+    </div>
+
+    <form
+      id="contact-form"
+      class="space-y-5 border-t border-[var(--ink-soft)]/25 pt-8"
+    >
+      <!-- Honeypot field to catch automated bots without affecting human users -->
+      <div class="hidden" aria-hidden="true">
+        <label for="contact-website">Website</label>
+        <input
+          id="contact-website"
+          name="website"
+          type="text"
+          tabindex="-1"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="contact-name" class={labelClass}>
+          <T text={{ ja: "お名前", en: "Name" }} />
+        </label>
+        <input
+          id="contact-name"
+          name="name"
+          type="text"
+          required
+          maxlength="120"
+          autocomplete="name"
+          class={inputClass}
+        />
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="contact-email" class={labelClass}>
+          <T text={{ ja: "メールアドレス", en: "Email" }} />
+        </label>
+        <input
+          id="contact-email"
+          name="email"
+          type="email"
+          required
+          maxlength="254"
+          autocomplete="email"
+          class={inputClass}
+        />
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="contact-subject" class={labelClass}>
+          <T text={{ ja: "件名", en: "Subject" }} />
+        </label>
+        <input
+          id="contact-subject"
+          name="subject"
+          type="text"
+          required
+          maxlength="200"
+          class={inputClass}
+        />
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="contact-message" class={labelClass}>
+          <T text={{ ja: "お問い合わせ内容", en: "Message" }} />
+        </label>
+        <textarea
+          id="contact-message"
+          name="message"
+          required
+          maxlength="5000"
+          rows="6"
+          class={inputClass}
+        ></textarea>
+      </div>
+
+      <div class="flex items-start gap-2.5">
+        <input
+          id="contact-privacy"
+          name="privacy"
+          type="checkbox"
+          required
+          class="mt-1 size-4 shrink-0 accent-[var(--brand)]"
+        />
+        <label for="contact-privacy" class="text-sm text-[var(--ink-soft)]">
+          <span data-t="ja" lang="ja">
+            <a href="/privacy/" class="mark font-medium text-[var(--link)]">
+              プライバシーポリシー
+            </a>
+            に同意する
+          </span>
+          <span data-t="en" lang="en">
+            I agree to the{" "}
+            <a href="/privacy/" class="mark font-medium text-[var(--link)]">
+              Privacy Policy
+            </a>
+          </span>
+        </label>
+      </div>
+
+      <div class="pt-1">
+        <button id="contact-submit" type="submit" class={buttonClass}>
+          <span data-submit-idle>
+            <T text={{ ja: "送信する", en: "Send message" }} />
+          </span>
+          <span data-submit-loading class="hidden">
+            <T text={{ ja: "送信中…", en: "Sending…" }} />
+          </span>
+        </button>
+      </div>
+    </form>
+
+    <div
+      id="contact-error"
+      role="alert"
+      class="hidden rounded-md border border-red-600/40 bg-red-600/5 px-4 py-3 text-sm font-medium text-red-600 dark:border-red-400/40 dark:text-red-400"
+    ></div>
+
+    <div
+      id="contact-success"
+      role="status"
+      class="hidden rounded-md border border-[var(--brand)]/40 bg-[var(--brand)]/5 px-4 py-3 text-sm font-medium text-[var(--ink)]"
+    >
+      <T
+        text={{
+          ja: "お問い合わせを受け付けました。返信まで数日お待ちください。",
+          en: "Your message has been sent. I will reply within a few days.",
+        }}
+      />
+    </div>
   </div>
 </Layout>
+
+<script>
+  const form = document.getElementById("contact-form") as HTMLFormElement;
+  const submitButton = document.getElementById(
+    "contact-submit",
+  ) as HTMLButtonElement;
+  const idleLabel = submitButton.querySelector(
+    "[data-submit-idle]",
+  ) as HTMLElement;
+  const loadingLabel = submitButton.querySelector(
+    "[data-submit-loading]",
+  ) as HTMLElement;
+  const errorBox = document.getElementById("contact-error") as HTMLElement;
+  const successBox = document.getElementById("contact-success") as HTMLElement;
+
+  const isEn = () => document.documentElement.dataset.lang === "en";
+
+  const setSubmitting = (submitting: boolean) => {
+    submitButton.disabled = submitting;
+    idleLabel.classList.toggle("hidden", submitting);
+    loadingLabel.classList.toggle("hidden", !submitting);
+  };
+
+  const showError = (ja: string, en: string) => {
+    errorBox.textContent = isEn() ? en : ja;
+    errorBox.classList.remove("hidden");
+    successBox.classList.add("hidden");
+  };
+
+  const clearFeedback = () => {
+    errorBox.classList.add("hidden");
+    errorBox.textContent = "";
+    successBox.classList.add("hidden");
+  };
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (submitButton.disabled) return;
+    clearFeedback();
+
+    const data = new FormData(form);
+    const payload = {
+      website: String(data.get("website") ?? ""),
+      name: String(data.get("name") ?? "").trim(),
+      email: String(data.get("email") ?? "").trim(),
+      subject: String(data.get("subject") ?? "").trim(),
+      message: String(data.get("message") ?? "").trim(),
+      privacy: data.get("privacy") === "on",
+    };
+
+    if (
+      !payload.name ||
+      !payload.email ||
+      !payload.subject ||
+      !payload.message ||
+      !payload.privacy
+    ) {
+      showError(
+        "すべての必須項目を入力し、プライバシーポリシーに同意してください。",
+        "Please fill in all required fields and agree to the Privacy Policy.",
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        if (res.status === 400 && errData?.error) {
+          showError(
+            "入力内容を確認してください。",
+            "Please check your input and try again.",
+          );
+        } else {
+          showError(
+            "送信に失敗しました。時間をおいて再度お試しいただくか、メールでご連絡ください。",
+            "Failed to send your message. Please try again later or email directly.",
+          );
+        }
+        return;
+      }
+
+      form.reset();
+      successBox.classList.remove("hidden");
+    } catch {
+      showError(
+        "通信エラーが発生しました。時間をおいて再度お試しください。",
+        "A network error occurred. Please try again later.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  });
+</script>
