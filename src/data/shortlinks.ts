@@ -33,12 +33,14 @@ export const shortLinkMetaMap: Record<string, ShortLinkMeta> = {
     title: "GitHub (@nk4dev)",
     description: "Nknight AMAMIYA (nk4dev) の GitHub",
   },
+/**
   "/vrchat": {
     url: "https://vrc-meikan.com/profile/11e503fa-63d2-445f-9b6a-812853492eb4",
     title: "VRChat (Nknight AMAMIYA)",
     description: "Nknight AMAMIYA の VRChat profile(on VRC 名鑑)",
     image: "https://nknighta.me/static/vrcmeikan-ogp.jpg"
   },
+   */
   "/vrcmeikan": {
     url: "https://vrc-meikan.com/profile/11e503fa-63d2-445f-9b6a-812853492eb4",
     title: "VRC名鑑 (Nknight AMAMIYA)",
