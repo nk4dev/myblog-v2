@@ -54,6 +54,7 @@ export const ui = {
     "contact.another": "その他の問い合わせは",
     "contact.another_end": "まで",
     "404.message": "お探しのページは見つかりませんでした。",
+    "404.githubPages": "GitHub Pages のこちらを探していますか？",
     "404.back": "トップに戻る",
   },
   en: {
@@ -103,6 +104,7 @@ export const ui = {
     "contact.another": "For other inquiries, please use the",
     "contact.another_end": ".",
     "404.message": "The page you were looking for could not be found.",
+    "404.githubPages": "Looking for this page on GitHub Pages?",
     "404.back": "Back to home",
   },
 } as const satisfies Record<Lang, Record<string, string>>;

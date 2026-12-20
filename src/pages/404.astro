@@ -11,5 +11,31 @@ import T from "../components/T.astro";
 >
   <h1 class="text-[clamp(4rem,20vw,9rem)] leading-none font-extrabold [font-stretch:125%]">404</h1>
   <p class="mt-6"><T k="404.message" /></p>
+  <p class="mt-4">
+    <T k="404.githubPages" />{" "}
+    <a
+      id="github-pages-suggest"
+      href="https://nk4dev.github.io/"
+      class="mark break-all font-medium text-[var(--link)]"
+    >
+      https://nk4dev.github.io/
+    </a>
+  </p>
   <a href="/" class="mark mt-8 inline-block font-medium text-[var(--link)]"><T k="404.back" /></a>
 </Layout>
+
+<script>
+  const GITHUB_PAGES_ORIGIN = "https://nk4dev.github.io";
+
+  const updateSuggestion = () => {
+    const link = document.getElementById("github-pages-suggest");
+    if (!(link instanceof HTMLAnchorElement)) return;
+    // Build the corresponding GitHub Pages URL from the current path
+    const targetUrl = `${GITHUB_PAGES_ORIGIN}${window.location.pathname}${window.location.search}${window.location.hash}`;
+    link.href = targetUrl;
+    link.textContent = targetUrl;
+  };
+
+  updateSuggestion();
+  document.addEventListener("astro:page-load", updateSuggestion);
+</script>
