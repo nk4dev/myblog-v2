@@ -62,6 +62,15 @@ import { i18nAttrs, ui } from "../i18n/ui";
   }
 
   const STORAGE_KEY = "cookie_consent_status";
+  const GA_OPTOUT_KEY = "ga_optout";
+
+  const isGaOptedOut = (): boolean => {
+    try {
+      return localStorage.getItem(GA_OPTOUT_KEY) === "true";
+    } catch {
+      return false;
+    }
+  };
 
   const getBanner = () =>
     document.getElementById("cookie-consent-banner");
@@ -140,7 +149,8 @@ import { i18nAttrs, ui } from "../i18n/ui";
       ad_storage: status,
       ad_user_data: status,
       ad_personalization: status,
-      analytics_storage: status,
+      analytics_storage:
+        status === "granted" && !isGaOptedOut() ? "granted" : "denied",
     });
 
     window.dispatchEvent(

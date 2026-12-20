@@ -20,10 +20,11 @@ const siteName = GA_SITE_NAME;
 const adsenseClientId = ADSENSE_CLIENT_ID;
 const gaActive = enabled && import.meta.env.PROD && id !== "";
 const adsenseActive = enabled && import.meta.env.PROD && adsenseClientId !== "";
+const isDev = import.meta.env.DEV;
 ---
 
 {/* Initialize Consent Mode v2 before any external analytics or ad scripts */}
-<script is:inline>
+<script is:inline define:vars={{ isDev }}>
   window.dataLayer = window.dataLayer || [];
   window.gtag =
     window.gtag ||
@@ -44,7 +45,14 @@ const adsenseActive = enabled && import.meta.env.PROD && adsenseClientId !== "";
     if (optOutParam === "true" || optOutParam === "1") {
       localStorage.setItem("ga_optout", "true");
     } else if (optOutParam === "false" || optOutParam === "0") {
-      localStorage.removeItem("ga_optout");
+      if (isDev) {
+        localStorage.setItem("ga_optout", "false");
+      } else {
+        localStorage.removeItem("ga_optout");
+      }
+    } else if (isDev && localStorage.getItem("ga_optout") === null) {
+      // Default GA opt-out to true in dev mode when not explicitly set
+      localStorage.setItem("ga_optout", "true");
     }
     if (optOutParam !== null && window.history?.replaceState) {
       params.delete("ga_optout");
