@@ -19,8 +19,7 @@ const id = GA_MEASUREMENT_ID;
 const siteName = GA_SITE_NAME;
 const adsenseClientId = ADSENSE_CLIENT_ID;
 const gaActive = enabled && import.meta.env.PROD && id !== "";
-const adsenseActive =
-  enabled && import.meta.env.PROD && adsenseClientId !== "";
+const adsenseActive = enabled && import.meta.env.PROD && adsenseClientId !== "";
 ---
 
 {/* Initialize Consent Mode v2 before any external analytics or ad scripts */}
@@ -40,126 +39,148 @@ const adsenseActive =
     wait_for_update: 500,
   });
   try {
+    const params = new URLSearchParams(window.location.search);
+    const optOutParam = params.get("ga_optout");
+    if (optOutParam === "true" || optOutParam === "1") {
+      localStorage.setItem("ga_optout", "true");
+    } else if (optOutParam === "false" || optOutParam === "0") {
+      localStorage.removeItem("ga_optout");
+    }
+    if (optOutParam !== null && window.history?.replaceState) {
+      params.delete("ga_optout");
+      const query = params.toString();
+      const nextUrl = `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`;
+      window.history.replaceState(null, "", nextUrl);
+    }
+
+    const gaOptedOut = localStorage.getItem("ga_optout") === "true";
     if (localStorage.getItem("cookie_consent_status") === "granted") {
       window.gtag("consent", "update", {
         ad_storage: "granted",
         ad_user_data: "granted",
         ad_personalization: "granted",
-        analytics_storage: "granted",
+        analytics_storage: gaOptedOut ? "denied" : "granted",
       });
     }
   } catch {}
 </script>
 
-{
-  (gaActive || adsenseActive) && (
-    <script
-      is:inline
-      define:vars={{ id, siteName, adsenseClientId, gaActive, adsenseActive }}
-    >
-      const getConsentStatus = () => {
-        try {
-          return localStorage.getItem("cookie_consent_status");
-        } catch {
-          return null;
-        }
-      };
+{(gaActive || adsenseActive) && <script
+  is:inline
+  define:vars={{ id, siteName, adsenseClientId, gaActive, adsenseActive }}
+>
+  const getConsentStatus = () => {
+    try {
+      return localStorage.getItem("cookie_consent_status");
+    } catch {
+      return null;
+    }
+  };
 
-      // Expire first-party GA cookies when consent is denied or revoked
-      const clearGaCookies = () => {
-        const names = document.cookie
-          .split(";")
-          .map((c) => c.trim().split("=")[0])
-          .filter((name) => /^(_ga|_gid|_gat)/.test(name));
-        if (names.length === 0) return;
+  const isGaOptedOut = () => {
+    try {
+      return localStorage.getItem("ga_optout") === "true";
+    } catch {
+      return false;
+    }
+  };
 
-        const host = location.hostname;
-        const parts = host.split(".");
-        const domains = [host];
-        if (parts.length >= 2) {
-          domains.push(`.${parts.slice(-2).join(".")}`);
-        }
+  // Expire first-party GA cookies when consent is denied or revoked
+  const clearGaCookies = () => {
+    const names = document.cookie
+      .split(";")
+      .map((c) => c.trim().split("=")[0])
+      .filter((name) => /^(_ga|_gid|_gat)/.test(name));
+    if (names.length === 0) return;
 
-        for (const name of names) {
-          document.cookie = `${name}=; Max-Age=0; path=/`;
-          for (const domain of domains) {
-            document.cookie = `${name}=; Max-Age=0; path=/; domain=${domain}`;
-          }
-        }
-      };
+    const host = location.hostname;
+    const parts = host.split(".");
+    const domains = [host];
+    if (parts.length >= 2) {
+      domains.push(`.${parts.slice(-2).join(".")}`);
+    }
 
-      const disableTracking = () => {
-        if (id) {
-          window[`ga-disable-${id}`] = true;
-        }
-        clearGaCookies();
-      };
+    for (const name of names) {
+      document.cookie = `${name}=; Max-Age=0; path=/`;
+      for (const domain of domains) {
+        document.cookie = `${name}=; Max-Age=0; path=/; domain=${domain}`;
+      }
+    }
+  };
 
-      const enableTracking = () => {
-        if (id) {
-          window[`ga-disable-${id}`] = false;
-        }
+  const disableTracking = () => {
+    if (id) {
+      window[`ga-disable-${id}`] = true;
+    }
+    clearGaCookies();
+  };
 
-        if (gaActive && !window.__gaLoaded) {
-          window.__gaLoaded = true;
-          const gaScript = document.createElement("script");
-          gaScript.async = true;
-          gaScript.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
-          document.head.appendChild(gaScript);
+  const enableTracking = () => {
+    const gaOptedOut = isGaOptedOut();
+    if (id) {
+      window[`ga-disable-${id}`] = gaOptedOut;
+    }
 
-          window.gtag("js", new Date());
-          // Parameters given to config are attached to every event, including page views and shares
-          window.gtag("config", id, { site_name: siteName });
-        }
+    if (gaOptedOut) {
+      clearGaCookies();
+    } else if (gaActive && !window.__gaLoaded) {
+      window.__gaLoaded = true;
+      const gaScript = document.createElement("script");
+      gaScript.async = true;
+      gaScript.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
+      document.head.appendChild(gaScript);
 
-        if (adsenseActive && !window.__adsenseLoaded) {
-          window.__adsenseLoaded = true;
-          const adScript = document.createElement("script");
-          adScript.async = true;
-          adScript.crossOrigin = "anonymous";
-          adScript.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsenseClientId)}`;
-          document.head.appendChild(adScript);
-        }
-      };
+      window.gtag("js", new Date());
+      // Parameters given to config are attached to every event, including page views and shares
+      window.gtag("config", id, { site_name: siteName });
+    }
 
-      if (getConsentStatus() === "granted") {
+    if (adsenseActive && !window.__adsenseLoaded) {
+      window.__adsenseLoaded = true;
+      const adScript = document.createElement("script");
+      adScript.async = true;
+      adScript.crossOrigin = "anonymous";
+      adScript.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsenseClientId)}`;
+      document.head.appendChild(adScript);
+    }
+  };
+
+  if (getConsentStatus() === "granted") {
+    enableTracking();
+  } else {
+    disableTracking();
+  }
+
+  if (!window.__analyticsConsentBound) {
+    window.__analyticsConsentBound = true;
+
+    window.addEventListener("cookie-consent-change", (e) => {
+      const status = e.detail?.status;
+      if (status === "granted") {
         enableTracking();
       } else {
         disableTracking();
       }
+    });
 
-      if (!window.__analyticsConsentBound) {
-        window.__analyticsConsentBound = true;
-
-        window.addEventListener("cookie-consent-change", (e) => {
-          const status = e.detail?.status;
-          if (status === "granted") {
-            enableTracking();
-          } else {
-            disableTracking();
-          }
-        });
-
-        // Report clicks on share controls as GA4's recommended "share" event only when consented
-        document.addEventListener("click", (e) => {
-          if (
-            !gaActive ||
-            !window.__gaLoaded ||
-            getConsentStatus() !== "granted"
-          ) {
-            return;
-          }
-          const el =
-            e.target instanceof Element &&
-            e.target.closest("[data-share-method]");
-          if (!el) return;
-          window.gtag("event", "share", {
-            method: el.getAttribute("data-share-method"),
-            content_type: el.getAttribute("data-share-placement") || "page",
-            item_id: location.pathname,
-          });
-        });
+    // Report clicks on share controls as GA4's recommended "share" event only when consented
+    document.addEventListener("click", (e) => {
+      if (
+        !gaActive ||
+        !window.__gaLoaded ||
+        isGaOptedOut() ||
+        getConsentStatus() !== "granted"
+      ) {
+        return;
       }
-    </script>
-  )
-}
+      const el =
+        e.target instanceof Element && e.target.closest("[data-share-method]");
+      if (!el) return;
+      window.gtag("event", "share", {
+        method: el.getAttribute("data-share-method"),
+        content_type: el.getAttribute("data-share-placement") || "page",
+        item_id: location.pathname,
+      });
+    });
+  }
+</script>}

@@ -2,8 +2,7 @@
  * Google Analytics 4 measurement ID ("G-XXXXXXXXXX"). Set PUBLIC_GA_MEASUREMENT_ID
  * in the environment; leave unset to disable analytics.
  */
-export const GA_MEASUREMENT_ID =
-  import.meta.env.PUBLIC_GA_MEASUREMENT_ID ?? "";
+export const GA_MEASUREMENT_ID = "G-9TG7JEDDCX";
 
 /**
  * Google AdSense publisher client ID ("ca-pub-XXXXXXXXXXXXXXXX"). Set
