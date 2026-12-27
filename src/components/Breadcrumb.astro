@@ -15,6 +15,7 @@ const labels: Record<string, string> = {
   scraps: "Scraps",
   apps: "Apps",
   dev: "Dev",
+  vrchat: "VRChat",
 };
 
 const segments = Astro.url.pathname.split("/").filter(Boolean);
@@ -28,7 +29,7 @@ const items = [
 ];
 if (current && !trail) items[items.length - 1].label = current;
 
-// パンくずはブログ・スクラップ・アプリ・プロジェクトの配下だけに出す（トップや 404 では出さない）
+// Show breadcrumbs only under listed sections (not on home or 404)
 const visible = segments[0] in labels;
 ---
 
