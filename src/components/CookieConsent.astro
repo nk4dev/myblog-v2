@@ -1,12 +1,13 @@
 ---
 import T from "./T.astro";
 import { i18nAttrs, ui } from "../i18n/ui";
+import { CONSENT_CATEGORIES } from "../lib/cookie-consent";
 
 /**
- * Cookie consent banner with Google Consent Mode v2 integration.
- * Persists user choice in localStorage ("cookie_consent_status") and supports
- * reopening via [data-open-cookie-consent], "open-cookie-consent" event, or
- * window.openCookieConsent().
+ * Cookie consent banner and category settings modal.
+ * Uses localStorage key "cookie-consent-v1" and dispatches
+ * "cookie-consent-updated" on save. Reopens when "open-cookie-consent"
+ * is dispatched on window (or via window.openCookieConsent()).
  */
 ---
 
@@ -14,55 +15,173 @@ import { i18nAttrs, ui } from "../i18n/ui";
   id="cookie-consent-banner"
   role="dialog"
   aria-modal="false"
-  aria-label={ui.ja["cookie.label"]}
-  {...i18nAttrs("cookie.label", "aria-label")}
-  hidden
-  class="fixed right-4 bottom-4 left-4 z-50 rounded-md border-2 border-[var(--brand)] bg-[var(--paper)] p-4 text-sm text-[var(--ink)] shadow-xl sm:left-auto sm:max-w-sm sm:p-5"
+  aria-labelledby="cookie-banner-title"
+  class="fixed right-4 bottom-4 left-4 z-50 hidden rounded-md border-2 border-[var(--brand)] bg-[var(--paper)] p-4 text-sm text-[var(--ink)] shadow-xl sm:left-auto sm:max-w-md sm:p-5"
 >
   <div class="flex flex-col gap-3">
+    <h2 id="cookie-banner-title" class="text-sm font-bold text-[var(--ink)]">
+      <T k="cookie.label" />
+    </h2>
     <p class="leading-relaxed text-[var(--ink-soft)]">
       <T k="cookie.message" />
-      <a
-        href="/privacy/"
-        class="mark ml-1 font-medium text-[var(--link)]"
-      >
+      <a href="/privacy/" class="mark ml-1 font-medium text-[var(--link)]">
         <T k="cookie.privacy" />
       </a>
     </p>
     <div class="flex flex-wrap justify-end gap-2">
       <button
         type="button"
-        data-consent-action="denied"
-        aria-pressed="false"
-        class="cursor-pointer rounded border border-[var(--ink-soft)]/40 px-4 py-2 font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+        data-consent-action="open-settings"
+        class="cursor-pointer rounded border border-[var(--ink-soft)]/40 px-3 py-2 font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
       >
-        <T k="cookie.decline" />
+        <T k="cookie.settings" />
       </button>
       <button
         type="button"
-        data-consent-action="granted"
-        aria-pressed="false"
+        data-consent-action="necessary-only"
+        class="cursor-pointer rounded border border-[var(--ink-soft)]/40 px-3 py-2 font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+      >
+        <T k="cookie.necessaryOnly" />
+      </button>
+      <button
+        type="button"
+        data-consent-action="accept-all"
+        class="cursor-pointer rounded bg-[var(--brand)] px-3 py-2 font-medium text-white transition-opacity hover:opacity-90"
+      >
+        <T k="cookie.acceptAll" />
+      </button>
+    </div>
+  </div>
+</div>
+
+<div
+  id="cookie-consent-modal"
+  data-consent-backdrop
+  class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4"
+>
+  <div
+    id="cookie-consent-modal-panel"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cookie-modal-title"
+    tabindex="-1"
+    class="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-md border-2 border-[var(--brand)] bg-[var(--paper)] p-5 text-sm text-[var(--ink)] shadow-2xl sm:p-6"
+  >
+    <div class="flex items-start justify-between gap-4 border-b border-[var(--ink-soft)]/25 pb-3">
+      <div>
+        <h2 id="cookie-modal-title" class="text-lg font-bold text-[var(--ink)]">
+          <T k="cookie.modalTitle" />
+        </h2>
+        <p class="mt-1 text-[var(--ink-soft)]">
+          <T k="cookie.modalDescription" />
+        </p>
+      </div>
+      <button
+        type="button"
+        data-consent-action="close-modal"
+        aria-label={ui.ja["cookie.close"]}
+        {...i18nAttrs("cookie.close", "aria-label")}
+        class="shrink-0 cursor-pointer rounded p-1 text-[var(--ink-soft)] transition-colors hover:text-[var(--ink)]"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="size-5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M6 6l12 12M18 6 6 18"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="divide-y divide-[var(--ink-soft)]/20 py-2">
+      {
+        CONSENT_CATEGORIES.map((category) => (
+          <div class="flex items-start justify-between gap-4 py-3.5">
+            <div class="min-w-0 flex-1">
+              <label
+                for={`cookie-category-${category.key}`}
+                class="block font-bold text-[var(--ink)]"
+              >
+                <T k={category.titleKey} />
+              </label>
+              <p class="mt-1 leading-relaxed text-[var(--ink-soft)]">
+                <T k={category.descriptionKey} />
+              </p>
+            </div>
+            <div class="flex shrink-0 items-center gap-2 pt-0.5">
+              {category.required && (
+                <span class="text-xs font-medium text-[var(--ink-soft)]">
+                  <T k="cookie.alwaysActive" />
+                </span>
+              )}
+              <input
+                id={`cookie-category-${category.key}`}
+                type="checkbox"
+                data-consent-category={category.key}
+                checked={category.required ? true : category.defaultValue}
+                disabled={category.required}
+                class="size-4 accent-[var(--brand)] disabled:cursor-not-allowed disabled:opacity-70"
+              />
+            </div>
+          </div>
+        ))
+      }
+    </div>
+
+    <div class="mt-2 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--ink-soft)]/25 pt-4">
+      <button
+        type="button"
+        data-consent-action="necessary-only"
+        class="cursor-pointer rounded border border-[var(--ink-soft)]/40 px-3 py-2 font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+      >
+        <T k="cookie.necessaryOnly" />
+      </button>
+      <button
+        type="button"
+        data-consent-action="accept-all"
+        class="cursor-pointer rounded border border-[var(--ink-soft)]/40 px-3 py-2 font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
+      >
+        <T k="cookie.acceptAll" />
+      </button>
+      <button
+        type="button"
+        data-consent-action="save-settings"
         class="cursor-pointer rounded bg-[var(--brand)] px-4 py-2 font-medium text-white transition-opacity hover:opacity-90"
       >
-        <T k="cookie.accept" />
+        <T k="cookie.save" />
       </button>
     </div>
   </div>
 </div>
 
 <script>
-  type ConsentStatus = "granted" | "denied";
+  import {
+    CONSENT_CATEGORIES,
+    CONSENT_OPEN_EVENT,
+    CONSENT_UPDATED_EVENT,
+    createConsentState,
+    readStoredConsent,
+    updateGtagConsent,
+    writeStoredConsent,
+    type OptionalConsentKey,
+  } from "../lib/cookie-consent";
 
   declare global {
     interface Window {
       gtag?: (...args: unknown[]) => void;
       openCookieConsent?: () => void;
       __cookieConsentBound?: boolean;
+      __cookieConsentResizeObserver?: ResizeObserver;
     }
   }
 
-  const STORAGE_KEY = "cookie_consent_status";
   const GA_OPTOUT_KEY = "ga_optout";
+  let lastFocusedElement: HTMLElement | null = null;
+  let previousBodyOverflow: string | null = null;
 
   const isGaOptedOut = (): boolean => {
     try {
@@ -72,22 +191,20 @@ import { i18nAttrs, ui } from "../i18n/ui";
     }
   };
 
-  const getBanner = () =>
-    document.getElementById("cookie-consent-banner");
+  const getBanner = () => document.getElementById("cookie-consent-banner");
+  const getModal = () => document.getElementById("cookie-consent-modal");
+  const getModalPanel = () =>
+    document.getElementById("cookie-consent-modal-panel");
 
-  const getStoredConsent = (): ConsentStatus | null => {
-    try {
-      const value = localStorage.getItem(STORAGE_KEY);
-      return value === "granted" || value === "denied" ? value : null;
-    } catch {
-      return null;
-    }
+  const isModalOpen = (): boolean => {
+    const modal = getModal();
+    return Boolean(modal && !modal.classList.contains("hidden"));
   };
 
   const updateBannerOffset = () => {
     const banner = getBanner();
     const rootStyle = document.documentElement.style;
-    if (banner && !banner.hidden) {
+    if (banner && !banner.classList.contains("hidden")) {
       rootStyle.setProperty(
         "--cookie-banner-height",
         `${banner.offsetHeight + 16}px`,
@@ -97,73 +214,183 @@ import { i18nAttrs, ui } from "../i18n/ui";
     }
   };
 
-  const syncButtonStates = () => {
+  const showBanner = () => {
     const banner = getBanner();
     if (!banner) return;
-    const current = getStoredConsent();
-    const activeClasses = [
-      "ring-2",
-      "ring-[var(--link)]",
-      "ring-offset-2",
-      "ring-offset-[var(--paper)]",
-    ];
-    banner
-      .querySelectorAll<HTMLButtonElement>("[data-consent-action]")
-      .forEach((btn) => {
-        const selected = current !== null && btn.dataset.consentAction === current;
-        btn.setAttribute("aria-pressed", String(selected));
-        btn.classList.toggle("ring-2", selected);
-        btn.classList.toggle("ring-[var(--link)]", selected);
-        btn.classList.toggle("ring-offset-2", selected);
-        btn.classList.toggle("ring-offset-[var(--paper)]", selected);
-      });
-  };
-
-  const showBanner = (focusFirst = false) => {
-    const banner = getBanner();
-    if (!banner) return;
-    syncButtonStates();
-    banner.hidden = false;
+    banner.classList.remove("hidden");
     updateBannerOffset();
-    if (focusFirst) {
-      const acceptBtn = banner.querySelector<HTMLButtonElement>(
-        '[data-consent-action="granted"]',
-      );
-      acceptBtn?.focus();
-    }
   };
 
   const hideBanner = () => {
     const banner = getBanner();
     if (!banner) return;
-    banner.hidden = true;
+    banner.classList.add("hidden");
     updateBannerOffset();
   };
 
-  const applyConsent = (status: ConsentStatus) => {
-    try {
-      localStorage.setItem(STORAGE_KEY, status);
-    } catch {}
+  const syncModalCheckboxes = () => {
+    const modal = getModal();
+    if (!modal) return;
+    const stored = readStoredConsent();
+    for (const category of CONSENT_CATEGORIES) {
+      const input = modal.querySelector<HTMLInputElement>(
+        `input[data-consent-category="${category.key}"]`,
+      );
+      if (!input) continue;
+      if (category.required) {
+        input.checked = true;
+        input.disabled = true;
+      } else {
+        const key = category.key as OptionalConsentKey;
+        input.checked = stored ? stored[key] : category.defaultValue;
+      }
+    }
+  };
 
-    window.gtag?.("consent", "update", {
-      ad_storage: status,
-      ad_user_data: status,
-      ad_personalization: status,
-      analytics_storage:
-        status === "granted" && !isGaOptedOut() ? "granted" : "denied",
-    });
+  const getFocusableElements = (container: HTMLElement): HTMLElement[] =>
+    Array.from(
+      container.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((el) => el.offsetParent !== null);
 
+  const lockBodyScroll = () => {
+    if (previousBodyOverflow !== null) return;
+    previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+  };
+
+  const unlockBodyScroll = () => {
+    if (previousBodyOverflow === null) return;
+    document.body.style.overflow = previousBodyOverflow;
+    previousBodyOverflow = null;
+  };
+
+  const openModal = () => {
+    const modal = getModal();
+    const panel = getModalPanel();
+    if (!modal || !panel) return;
+
+    if (!isModalOpen()) {
+      lastFocusedElement =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+    }
+
+    syncModalCheckboxes();
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+    lockBodyScroll();
+
+    const focusable = getFocusableElements(panel);
+    (focusable[0] ?? panel).focus();
+  };
+
+  const closeModal = (restoreFocus = true) => {
+    const modal = getModal();
+    if (!modal) return;
+    if (modal.classList.contains("hidden")) return;
+
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+    unlockBodyScroll();
+
+    if (restoreFocus && lastFocusedElement && lastFocusedElement.isConnected) {
+      lastFocusedElement.focus();
+    }
+    lastFocusedElement = null;
+  };
+
+  const saveConsent = (optional: Record<OptionalConsentKey, boolean>) => {
+    const consent = createConsentState(optional);
+    writeStoredConsent(consent);
+    updateGtagConsent(consent, isGaOptedOut());
     window.dispatchEvent(
-      new CustomEvent("cookie-consent-change", { detail: { status } }),
+      new CustomEvent(CONSENT_UPDATED_EVENT, { detail: consent }),
     );
-    syncButtonStates();
+    closeModal(false);
     hideBanner();
   };
 
-  const syncBanner = () => {
-    syncButtonStates();
-    if (getStoredConsent() === null) {
-      showBanner(false);
+  const readOptionalSelections = (): Record<OptionalConsentKey, boolean> => {
+    const modal = getModal();
+    const selections: Record<OptionalConsentKey, boolean> = {
+      analytics: false,
+      advertising: false,
+    };
+    if (!modal) return selections;
+
+    for (const category of CONSENT_CATEGORIES) {
+      if (category.required) continue;
+      const key = category.key as OptionalConsentKey;
+      const input = modal.querySelector<HTMLInputElement>(
+        `input[data-consent-category="${key}"]`,
+      );
+      selections[key] = input ? input.checked : category.defaultValue;
+    }
+    return selections;
+  };
+
+  const handleAction = (action: string) => {
+    switch (action) {
+      case "accept-all":
+        saveConsent({ analytics: true, advertising: true });
+        break;
+      case "necessary-only":
+        saveConsent({ analytics: false, advertising: false });
+        break;
+      case "open-settings":
+        openModal();
+        break;
+      case "save-settings":
+        saveConsent(readOptionalSelections());
+        break;
+      case "close-modal":
+        closeModal(true);
+        break;
+    }
+  };
+
+  const trapFocus = (e: KeyboardEvent) => {
+    const panel = getModalPanel();
+    if (!panel) return;
+    const focusable = getFocusableElements(panel);
+    if (focusable.length === 0) {
+      e.preventDefault();
+      panel.focus();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+
+    if (e.shiftKey) {
+      if (active === first || !panel.contains(active)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else if (active === last || !panel.contains(active)) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
+  const init = () => {
+    // Reconnect ResizeObserver to the current banner element after navigation
+    window.__cookieConsentResizeObserver?.disconnect();
+    const banner = getBanner();
+    if (banner && typeof ResizeObserver !== "undefined") {
+      const observer = new ResizeObserver(updateBannerOffset);
+      observer.observe(banner);
+      window.__cookieConsentResizeObserver = observer;
+    }
+
+    syncModalCheckboxes();
+    closeModal(false);
+
+    if (readStoredConsent() === null) {
+      showBanner();
     } else {
       hideBanner();
     }
@@ -177,42 +404,35 @@ import { i18nAttrs, ui } from "../i18n/ui";
       if (!(target instanceof Element)) return;
 
       const actionBtn = target.closest<HTMLElement>("[data-consent-action]");
-      if (actionBtn) {
-        const action = actionBtn.dataset.consentAction;
-        if (action === "granted" || action === "denied") {
-          applyConsent(action);
-        }
+      if (actionBtn?.dataset.consentAction) {
+        handleAction(actionBtn.dataset.consentAction);
         return;
       }
 
-      if (target.closest("[data-open-cookie-consent]")) {
-        showBanner(true);
+      if (target.hasAttribute("data-consent-backdrop")) {
+        closeModal(true);
       }
     });
 
-    const handleOpenEvent = () => showBanner(true);
-    window.addEventListener("open-cookie-consent", handleOpenEvent);
-    document.addEventListener("open-cookie-consent", handleOpenEvent);
+    window.addEventListener(CONSENT_OPEN_EVENT, openModal);
 
     document.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") return;
-      const banner = getBanner();
-      if (banner && !banner.hidden && getStoredConsent() !== null) {
-        hideBanner();
+      if (!isModalOpen()) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeModal(true);
+      } else if (e.key === "Tab") {
+        trapFocus(e);
       }
     });
 
-    document.addEventListener("astro:page-load", syncBanner);
+    document.addEventListener("astro:page-load", init);
     window.addEventListener("resize", updateBannerOffset);
 
-    // Keep footer offset accurate if the banner height changes (e.g. language switch)
-    const banner = getBanner();
-    if (banner && typeof ResizeObserver !== "undefined") {
-      new ResizeObserver(updateBannerOffset).observe(banner);
-    }
-
-    window.openCookieConsent = () => showBanner(true);
+    window.openCookieConsent = () => {
+      window.dispatchEvent(new CustomEvent(CONSENT_OPEN_EVENT));
+    };
   }
 
-  syncBanner();
+  init();
 </script>
