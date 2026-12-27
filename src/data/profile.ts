@@ -17,10 +17,10 @@ export const techStack = [
   "microCMS",
   "Bun",
   "Node",
-  "Nextjs"
+  "Nextjs",
 ];
 
-export const langs = ["TypeScript", "JavaScript","Solidity(little bit)"];
+export const langs = ["TypeScript", "JavaScript", "Solidity(little bit)"];
 
 export type RepoItem = {
   name: string;
@@ -51,7 +51,10 @@ export const repos: RepoItem[] = [
     name: "Grove Player",
     url: "https://github.com/nk4dev/grove-player",
     appHref: "/apps/grove/",
-    desc: { ja: "個人開発の動画/音楽プレイヤーアプリ。", en: "A personal video/music player app." },
+    desc: {
+      ja: "個人開発の動画/音楽プレイヤーアプリ。",
+      en: "A personal video/music player app.",
+    },
   },
   {
     name: "IndexLanguage",
@@ -76,11 +79,6 @@ export const contacts = [
     url: "https://zenn.dev/nknight_amamiya",
   },
   { label: "VRChat", handle: "Nknight AMAMIYA", url: "/vrchat/" },
-  {
-    label: "Email",
-    handle: "nknighta@varius.technology",
-    url: "mailto:nknighta@varius.technology",
-  },
 ];
 
 export const history = [

@@ -2,7 +2,7 @@
 import Layout from "../layouts/Layout.astro";
 
 // Update this whenever the policy text changes
-const updated = "2026-10-02";
+const updated = "2026-12-02";
 const email = "nknighta@varius.technology";
 
 // Same layout as the about page: heading in a left rail on wide screens, text on the right
@@ -86,6 +86,20 @@ const linkClass = "mark font-medium text-[var(--link)]";
           共有ボタン（X、Bluesky、はてなブックマーク、LINE）はそれぞれのサービスへの通常のリンクです。ボタンを押すまで、これらのサービスのスクリプトは読み込みません。
         </p>
         <p>Grove Player で開いた動画ファイルは、ブラウザの中だけで再生し、どこにもアップロードしません。</p>
+      </div>
+    </section>
+
+    <section class={sectionClass}>
+      <h2 class={headingClass}>お問い合わせフォーム</h2>
+      <div class={bodyClass}>
+        <p>
+          <a href="/form/" class={linkClass}>お問い合わせフォーム</a>からご連絡いただく際、お名前、メールアドレス、件名、お問い合わせ内容を収集します。
+        </p>
+        <ul class={listClass}>
+          <li>利用目的：お問い合わせへの回答およびスパム等の不正利用防止のためにのみ使用します。</li>
+          <li>外部送信：運営者への通知のため、送信された内容は Discord（Discord Inc. の Bot API）を通じて運営者のダイレクトメッセージへ送信されます。</li>
+          <li>保管期間：お問い合わせへの対応が完了した後、合理的な期間を経て削除します。</li>
+        </ul>
       </div>
     </section>
 
@@ -181,6 +195,20 @@ const linkClass = "mark font-medium text-[var(--link)]";
           The share buttons (X, Bluesky, Hatena Bookmark, LINE) are plain links to each service. None of their scripts are loaded unless you press a button.
         </p>
         <p>Video files opened in Grove Player play entirely in your browser and are never uploaded.</p>
+      </div>
+    </section>
+
+    <section class={sectionClass}>
+      <h2 class={headingClass}>Contact form</h2>
+      <div class={bodyClass}>
+        <p>
+          When you send a message through the <a href="/form/" class={linkClass}>Contact Form</a>, your name, email address, subject, and message are collected.
+        </p>
+        <ul class={listClass}>
+          <li>Purpose: Used solely to reply to your inquiry and to prevent spam or abuse.</li>
+          <li>Third-party transmission: Submitted details are sent to the operator as a direct message via Discord (Discord Inc.'s Bot API) for notification.</li>
+          <li>Retention: Deleted after a reasonable period once the inquiry has been resolved.</li>
+        </ul>
       </div>
     </section>
 
